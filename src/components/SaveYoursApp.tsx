@@ -10,7 +10,6 @@ import {
   Clock,
   Download,
   ExternalLink,
-  Eye,
   Film,
   FolderArchive,
   Images,
@@ -19,15 +18,12 @@ import {
   Loader2,
   Music2,
   RotateCcw,
-  SlidersHorizontal,
   Trash2,
-  UserRound,
   X,
 } from "lucide-react";
-import { PLATFORM_DATA, UI_COPY } from "@/lib/copy";
+import { UI_COPY } from "@/lib/copy";
 import {
   DEMO_TIKTOK_PHOTO_URL,
-  DEMO_TIKTOK_PROFILE_URL,
   detectLink,
   getDemoUrl,
 } from "@/lib/platform";
@@ -36,27 +32,19 @@ import type {
   Locale,
   MediaFormat,
   PhotoSlideItem,
-  PlatformId,
-  ProfileVideoItem,
   ResolveErrorResponse,
   ResolvePhotoResult,
-  ResolveProfileResult,
   ResolveResult,
   ResolveVideoResult,
 } from "@/lib/types";
 import { AdSlot } from "./AdSlot";
-import { PlatformIcon, SaveYoursMark } from "./PlatformIcons";
+import { SaveYoursMark, TikTokIcon } from "./PlatformIcons";
 import { ThemeToggle } from "./ThemeToggle";
 
 const HISTORY_STORAGE_KEY = "saveyours_history_v1";
 const LOCALE_STORAGE_KEY = "saveyours_locale_v1";
-const PLATFORMS: PlatformId[] = ["tiktok", "instagram", "youtube", "whatsapp"];
 
-interface SaveYoursAppProps {
-  activePlatform?: PlatformId;
-}
-
-export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
+export function SaveYoursApp() {
   const [locale, setLocale] = useState<Locale>("id");
   const [urlInput, setUrlInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -64,26 +52,11 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
   const [errorState, setErrorState] = useState<ResolveErrorResponse | null>(null);
   const [clipboardNotice, setClipboardNotice] = useState<string | null>(null);
 
-  // Single video or photo gallery state (works standalone or expanded from a TikTok profile item)
-  const [selectedProfileVideo, setSelectedProfileVideo] =
-    useState<ResolveVideoResult | null>(null);
-  const [selectedProfilePhotos, setSelectedProfilePhotos] =
-    useState<ResolvePhotoResult | null>(null);
-  const [loadingFormatVideoId, setLoadingFormatVideoId] = useState<string | null>(
-    null
-  );
-  const [quickDownloadingId, setQuickDownloadingId] = useState<string | null>(
-    null
-  );
-  const [quickDownloadedIds, setQuickDownloadedIds] = useState<
-    Record<string, boolean>
-  >({});
   const [downloadedSlides, setDownloadedSlides] = useState<
     Record<number, boolean>
   >({});
   const [isDownloadingZip, setIsDownloadingZip] = useState(false);
   const [zipDownloaded, setZipDownloaded] = useState(false);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"video" | "audio">("video");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -96,7 +69,6 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
   const resultAnchorRef = useRef<HTMLDivElement>(null);
 
   const copy = UI_COPY[locale];
-  const activeMeta = activePlatform ? PLATFORM_DATA[activePlatform] : null;
   const detected = useMemo(() => detectLink(urlInput), [urlInput]);
 
   useEffect(() => {
@@ -114,32 +86,19 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
       }
       const params = new URLSearchParams(window.location.search);
       const sampleParam = params.get("sample");
-      const profileParam = params.get("profile");
       const photoParam = params.get("photo");
       if (photoParam) {
         const photoUrl =
           photoParam === "demo" ? DEMO_TIKTOK_PHOTO_URL : photoParam;
         setUrlInput(photoUrl);
         void handleResolve(photoUrl);
-      } else if (profileParam) {
-        const profileUrl =
-          profileParam === "demo"
-            ? DEMO_TIKTOK_PROFILE_URL
-            : `https://www.tiktok.com/@${profileParam.replace(/^@/, "")}`;
-        setUrlInput(profileUrl);
-        void handleResolve(profileUrl);
-      } else if (
-        sampleParam === "tiktok" ||
-        sampleParam === "instagram" ||
-        sampleParam === "youtube" ||
-        sampleParam === "whatsapp"
-      ) {
-        const sampleUrl = getDemoUrl(sampleParam);
+      } else if (sampleParam === "tiktok") {
+        const sampleUrl = getDemoUrl("tiktok");
         setUrlInput(sampleUrl);
         void handleResolve(sampleUrl);
       }
     } catch {
-      // Ignore storage access restrictions
+      // Ignore storage restrictions
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -149,7 +108,7 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
-      // Ignore storage failure
+      // Ignore
     }
   }
 
@@ -160,7 +119,7 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
       try {
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
       } catch {
-        // Ignore storage failure
+        // Ignore
       }
       return next;
     });
@@ -171,7 +130,7 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
     try {
       localStorage.removeItem(HISTORY_STORAGE_KEY);
     } catch {
-      // Ignore storage failure
+      // Ignore
     }
   }
 
@@ -181,12 +140,12 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
       inputRef.current?.focus();
       setErrorState({
         errorCode: "INVALID_URL",
-        messageId: "Masukkan tautan video atau profil TikTok terlebih dahulu.",
-        messageEn: "Paste a video or TikTok profile link first.",
+        messageId: "Masukkan tautan video atau foto slide TikTok terlebih dahulu.",
+        messageEn: "Paste a TikTok video or photo slideshow link first.",
         hintId:
-          "Salin tautan video atau profil TikTok (@username), Instagram, YouTube, atau WhatsApp Channel lalu klik Ambil video.",
+          "Salin tautan dari tombol Bagikan di aplikasi TikTok lalu klik Ambil media.",
         hintEn:
-          "Copy a video or TikTok profile link (@username), Instagram, YouTube, or a WhatsApp Channel, then click Fetch video.",
+          "Copy the link using the Share button in TikTok, then click Fetch media.",
       });
       return;
     }
@@ -195,9 +154,6 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
     setErrorState(null);
     setIsLoading(true);
     setDownloadedIds({});
-    setSelectedProfileVideo(null);
-    setSelectedProfilePhotos(null);
-    setQuickDownloadedIds({});
     setDownloadedSlides({});
     setZipDownloaded(false);
 
@@ -205,7 +161,7 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
       const res = await fetch("/api/v1/resolve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: raw, page: 1, pageSize: 12 }),
+        body: JSON.stringify({ url: raw }),
       });
 
       const data = await res.json();
@@ -236,140 +192,11 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
         messageId: "Koneksi ke server SaveYours terganggu.",
         messageEn: "Could not reach the SaveYours resolver.",
         hintId:
-          "Periksa koneksi internet Anda lalu coba klik Ambil video sekali lagi.",
+          "Periksa koneksi internet Anda lalu coba klik Ambil media sekali lagi.",
         hintEn: "Check your network connection and try fetching again.",
       });
     } finally {
       setIsLoading(false);
-    }
-  }
-
-  async function handleLoadMoreProfileVideos() {
-    if (!result || result.resultType !== "profile" || isLoadingMore) return;
-    setIsLoadingMore(true);
-    try {
-      const nextPage = result.page + 1;
-      const res = await fetch("/api/v1/resolve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: result.profileUrl,
-          page: nextPage,
-          pageSize: result.pageSize,
-        }),
-      });
-      if (!res.ok) return;
-      const nextData = (await res.json()) as ResolveResult;
-      if (nextData.resultType !== "profile") return;
-
-      setResult((prev) => {
-        if (!prev || prev.resultType !== "profile") return prev;
-        const existingIds = new Set(prev.videos.map((v) => v.id));
-        const merged = [
-          ...prev.videos,
-          ...nextData.videos.filter((v) => !existingIds.has(v.id)),
-        ];
-        return {
-          ...prev,
-          page: nextData.page,
-          hasMore: nextData.hasMore,
-          videos: merged,
-        };
-      });
-    } finally {
-      setIsLoadingMore(false);
-    }
-  }
-
-  async function handleQuickDownloadFromProfile(video: ProfileVideoItem) {
-    setQuickDownloadingId(video.id);
-    setErrorState(null);
-    try {
-      const res = await fetch("/api/v1/resolve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: video.videoUrl }),
-      });
-      const data = await res.json();
-      if (!res.ok || data.resultType !== "video") {
-        setErrorState(data as ResolveErrorResponse);
-        return;
-      }
-
-      const resolved = data as ResolveVideoResult;
-      const bestFormat =
-        resolved.formats.find((f) => f.kind === "video" && f.recommended) ||
-        resolved.formats.find((f) => f.kind === "video") ||
-        resolved.formats[0];
-
-      if (!bestFormat) {
-        setSelectedProfileVideo(resolved);
-        return;
-      }
-
-      startFileDownload(resolved, bestFormat);
-      setQuickDownloadedIds((prev) => ({ ...prev, [video.id]: true }));
-    } catch {
-      setErrorState({
-        errorCode: "EXTRACTION_FAILED",
-        messageId: "Gagal menyiapkan berkas video dari profil.",
-        messageEn: "Could not prepare this video from the profile.",
-        hintId: "Coba klik tombol Format atau muat ulang video tersebut.",
-        hintEn: "Try clicking Formats or retry downloading this video.",
-      });
-    } finally {
-      setQuickDownloadingId(null);
-    }
-  }
-
-  async function handleOpenProfileVideoFormats(video: ProfileVideoItem) {
-    setLoadingFormatVideoId(video.id);
-    setErrorState(null);
-    try {
-      const res = await fetch("/api/v1/resolve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: video.videoUrl }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorState(data as ResolveErrorResponse);
-        return;
-      }
-
-      if (data.resultType === "photos") {
-        setSelectedProfileVideo(null);
-        setSelectedProfilePhotos(data as ResolvePhotoResult);
-        setDownloadedSlides({});
-        setZipDownloaded(false);
-        setTimeout(() => {
-          resultAnchorRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-        }, 60);
-        return;
-      }
-
-      if (data.resultType !== "video") {
-        setErrorState(data as ResolveErrorResponse);
-        return;
-      }
-
-      const resolved = data as ResolveVideoResult;
-      setSelectedProfilePhotos(null);
-      setSelectedProfileVideo(resolved);
-      setDownloadedIds({});
-      const hasVideo = resolved.formats.some((f) => f.kind === "video");
-      setActiveTab(hasVideo ? "video" : "audio");
-      setTimeout(() => {
-        resultAnchorRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }, 60);
-    } finally {
-      setLoadingFormatVideoId(null);
     }
   }
 
@@ -394,15 +221,10 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
     }
   }
 
-  function handleSampleClick(platform: PlatformId) {
-    const sampleUrl = getDemoUrl(platform);
+  function handleVideoSampleClick() {
+    const sampleUrl = getDemoUrl("tiktok");
     setUrlInput(sampleUrl);
     void handleResolve(sampleUrl);
-  }
-
-  function handleProfileSampleClick() {
-    setUrlInput(DEMO_TIKTOK_PROFILE_URL);
-    void handleResolve(DEMO_TIKTOK_PROFILE_URL);
   }
 
   function handlePhotoSampleClick() {
@@ -413,11 +235,47 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
   function handleClear() {
     setUrlInput("");
     setResult(null);
-    setSelectedProfileVideo(null);
-    setSelectedProfilePhotos(null);
     setErrorState(null);
     setClipboardNotice(null);
     inputRef.current?.focus();
+  }
+
+  function triggerVideoDownload(
+    targetVideo: ResolveVideoResult,
+    format: MediaFormat
+  ) {
+    setDownloadingId(format.formatId);
+    const downloadHref = `/api/v1/download?token=${encodeURIComponent(
+      format.downloadToken
+    )}`;
+
+    const anchor = document.createElement("a");
+    anchor.href = downloadHref;
+    anchor.download = format.filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    pushHistory({
+      id: `${targetVideo.id}_${format.formatId}`,
+      platform: "tiktok",
+      sourceUrl: targetVideo.sourceUrl,
+      title: targetVideo.title,
+      author: targetVideo.author,
+      thumbnailUrl: targetVideo.thumbnailUrl,
+      qualityLabel: format.qualityLabel,
+      container: format.container.toUpperCase(),
+      savedAt: new Date().toLocaleTimeString(
+        locale === "id" ? "id-ID" : "en-US",
+        { hour: "2-digit", minute: "2-digit" }
+      ),
+      isDemo: targetVideo.isDemo,
+    });
+
+    setTimeout(() => {
+      setDownloadingId(null);
+      setDownloadedIds((prev) => ({ ...prev, [format.formatId]: true }));
+    }, 900);
   }
 
   function triggerPhotoSlideDownload(
@@ -502,58 +360,11 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
     anchor.remove();
   }
 
-  function startFileDownload(targetVideo: ResolveVideoResult, format: MediaFormat) {
-    const downloadHref = `/api/v1/download?token=${encodeURIComponent(
-      format.downloadToken
-    )}`;
-
-    const anchor = document.createElement("a");
-    anchor.href = downloadHref;
-    anchor.download = format.filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-
-    pushHistory({
-      id: `${targetVideo.id}_${format.formatId}`,
-      platform: targetVideo.platform,
-      sourceUrl: targetVideo.sourceUrl,
-      title: targetVideo.title,
-      author: targetVideo.author,
-      thumbnailUrl: targetVideo.thumbnailUrl,
-      qualityLabel: format.qualityLabel,
-      container: format.container.toUpperCase(),
-      savedAt: new Date().toLocaleTimeString(
-        locale === "id" ? "id-ID" : "en-US",
-        {
-          hour: "2-digit",
-          minute: "2-digit",
-        }
-      ),
-      isDemo: targetVideo.isDemo,
-    });
-  }
-
-  function triggerDownload(targetVideo: ResolveVideoResult, format: MediaFormat) {
-    setDownloadingId(format.formatId);
-    startFileDownload(targetVideo, format);
-    setTimeout(() => {
-      setDownloadingId(null);
-      setDownloadedIds((prev) => ({ ...prev, [format.formatId]: true }));
-    }, 900);
-  }
-
-  // The currently active single video or photo result (standalone or chosen from a profile grid)
   const activeVideoResult: ResolveVideoResult | null =
-    selectedProfileVideo ||
-    (result?.resultType === "video" ? result : null);
+    result?.resultType === "video" ? result : null;
 
   const activePhotoResult: ResolvePhotoResult | null =
-    selectedProfilePhotos ||
-    (result?.resultType === "photos" ? result : null);
-
-  const activeProfileResult: ResolveProfileResult | null =
-    result?.resultType === "profile" ? result : null;
+    result?.resultType === "photos" ? result : null;
 
   const videoFormats = useMemo(
     () =>
@@ -589,12 +400,6 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
     [copy.faqs]
   );
 
-  const headline = activeMeta ? activeMeta.title[locale] : copy.homeTitle;
-  const subtitle = activeMeta ? activeMeta.subtitle[locale] : copy.homeSubtitle;
-  const placeholder = activeMeta
-    ? activeMeta.placeholder[locale]
-    : copy.homePlaceholder;
-
   return (
     <div className="min-h-screen flex flex-col overflow-x-clip bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <script
@@ -611,40 +416,40 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
           >
             <SaveYoursMark className="h-7 w-7 shrink-0" />
             <span>SaveYours</span>
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[var(--accent-tint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+              <TikTokIcon className="h-3 w-3" />
+              TikTok
+            </span>
           </Link>
 
           <nav
-            aria-label="Platform downloader"
+            aria-label="Navigasi utama"
             className="hidden md:flex items-center gap-1"
           >
-            <Link
-              href="/"
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 ${
-                !activePlatform
-                  ? "bg-[var(--accent-tint)] text-[var(--accent)]"
-                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-              }`}
+            <a
+              href="#pengunduh"
+              className="rounded-full bg-[var(--accent-tint)] px-3.5 py-1.5 text-sm font-medium text-[var(--accent)]"
             >
-              {copy.allPlatformsNav}
-            </Link>
-            {PLATFORMS.map((pid) => {
-              const item = PLATFORM_DATA[pid];
-              const isCurrent = activePlatform === pid;
-              return (
-                <Link
-                  key={pid}
-                  href={item.slug}
-                  className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 ${
-                    isCurrent
-                      ? "bg-[var(--accent-tint)] text-[var(--accent)]"
-                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-                  }`}
-                >
-                  <PlatformIcon platform={pid} className="h-3.5 w-3.5" />
-                  <span>{item.name}</span>
-                </Link>
-              );
-            })}
+              {copy.navDownloader}
+            </a>
+            <a
+              href="#cara-pakai"
+              className="rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+            >
+              {copy.navHowTo}
+            </a>
+            <a
+              href="#riwayat"
+              className="rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+            >
+              {copy.navHistory}
+            </a>
+            <a
+              href="#faq"
+              className="rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+            >
+              {copy.navFaq}
+            </a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -679,51 +484,20 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
             </div>
           </div>
         </div>
-
-        {/* Mobile Platform Strip */}
-        <div className="md:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 overflow-x-auto">
-          <div className="flex items-center gap-1.5 min-w-max">
-            <Link
-              href="/"
-              className={`rounded-full px-3 py-1 text-xs font-medium ${
-                !activePlatform
-                  ? "bg-[var(--accent-tint)] text-[var(--accent)]"
-                  : "text-[var(--ink-secondary)] bg-[var(--bg-canvas)]"
-              }`}
-            >
-              {copy.allPlatformsNav}
-            </Link>
-            {PLATFORMS.map((pid) => {
-              const item = PLATFORM_DATA[pid];
-              const isCurrent = activePlatform === pid;
-              return (
-                <Link
-                  key={pid}
-                  href={item.slug}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-                    isCurrent
-                      ? "bg-[var(--accent-tint)] text-[var(--accent)]"
-                      : "text-[var(--ink-secondary)] bg-[var(--bg-canvas)]"
-                  }`}
-                >
-                  <PlatformIcon platform={pid} className="h-3.5 w-3.5" />
-                  <span>{item.name}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
       </header>
 
       <main className="flex-1">
         {/* Hero Utility Workbench */}
-        <section className="mx-auto max-w-[960px] px-4 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-12">
+        <section
+          id="pengunduh"
+          className="mx-auto max-w-[960px] px-4 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-12"
+        >
           <div className="text-center">
             <h1 className="mx-auto max-w-[20ch] text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[46px]">
-              {headline}
+              {copy.homeTitle}
             </h1>
-            <p className="mx-auto mt-4 max-w-[60ch] text-[15px] leading-[1.6] text-[var(--ink-secondary)] sm:text-[16px]">
-              {subtitle}
+            <p className="mx-auto mt-4 max-w-[58ch] text-[15px] leading-[1.6] text-[var(--ink-secondary)] sm:text-[16px]">
+              {copy.homeSubtitle}
             </p>
           </div>
 
@@ -740,27 +514,20 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                 <div className="flex flex-1 items-center gap-2.5 pl-2.5 pr-1">
                   <div
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] transition-colors ${
-                      detected?.platform
+                      detected?.platform === "tiktok"
                         ? "bg-[var(--accent-tint)] text-[var(--accent)]"
                         : "bg-[var(--bg-canvas)] text-[var(--ink-muted)]"
                     }`}
                     title={
-                      detected?.isTikTokProfile
-                        ? copy.profileBadge
-                        : detected?.platform
-                        ? `${copy.detectedPrefix}: ${PLATFORM_DATA[detected.platform].name}`
-                        : "URL"
+                      detected?.platform === "tiktok"
+                        ? copy.detectedPrefix
+                        : "URL TikTok"
                     }
                   >
-                    {detected?.isTikTokProfile ? (
-                      <UserRound className="h-4 w-4" />
-                    ) : detected?.isTikTokPhotoUrl ? (
+                    {detected?.isTikTokPhotoUrl ? (
                       <Images className="h-4 w-4" />
-                    ) : detected?.platform ? (
-                      <PlatformIcon
-                        platform={detected.platform}
-                        className="h-4 w-4"
-                      />
+                    ) : detected?.platform === "tiktok" ? (
+                      <TikTokIcon className="h-4 w-4" />
                     ) : (
                       <Link2 className="h-4 w-4" />
                     )}
@@ -772,8 +539,8 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                     inputMode="url"
                     autoComplete="off"
                     spellCheck={false}
-                    aria-label={placeholder}
-                    placeholder={placeholder}
+                    aria-label={copy.homePlaceholder}
+                    placeholder={copy.homePlaceholder}
                     value={urlInput}
                     onChange={(e) => {
                       setUrlInput(e.target.value);
@@ -838,75 +605,45 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
             </span>
             <button
               type="button"
-              onClick={handleProfileSampleClick}
+              onClick={handleVideoSampleClick}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-tint)] px-3 py-1 text-xs font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-tint-hover)] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50 cursor-pointer"
             >
-              <UserRound className="h-3.5 w-3.5" />
-              <span>{copy.profileSampleChip}</span>
+              <TikTokIcon className="h-3.5 w-3.5" />
+              <span>{copy.videoSampleChip}</span>
             </button>
             <button
               type="button"
               onClick={handlePhotoSampleClick}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-tint)] px-3 py-1 text-xs font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-tint-hover)] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-tint)] px-3.5 py-1 text-xs font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-tint-hover)] disabled:opacity-50 cursor-pointer"
             >
               <Images className="h-3.5 w-3.5" />
               <span>{copy.photoSampleChip}</span>
             </button>
-            {PLATFORMS.map((pid) => (
-              <button
-                key={pid}
-                type="button"
-                onClick={() => handleSampleClick(pid)}
-                disabled={isLoading}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50 cursor-pointer"
-              >
-                <PlatformIcon platform={pid} className="h-3.5 w-3.5" />
-                <span>{PLATFORM_DATA[pid].sampleLabel[locale]}</span>
-              </button>
-            ))}
           </div>
 
           {/* Dynamic Result Stage */}
-          <div ref={resultAnchorRef} className="mt-8 scroll-mt-32">
+          <div ref={resultAnchorRef} className="mt-8 scroll-mt-24">
             {/* Loading Skeleton */}
             {isLoading && (
               <div
                 aria-live="polite"
                 className="panel-shadow rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6"
               >
-                {detected?.isTikTokProfile ? (
+                <div className="grid gap-6 md:grid-cols-[256px_1fr]">
                   <div>
-                    <div className="flex items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
-                      <div className="h-6 w-48 animate-pulse rounded bg-[var(--bg-subtle)]" />
-                      <div className="h-6 w-28 animate-pulse rounded-full bg-[var(--bg-subtle)]" />
-                    </div>
-                    <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                      {Array.from({ length: 6 }).map((_, idx) => (
-                        <div key={idx} className="flex flex-col gap-2.5">
-                          <div className="aspect-[3/4] w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
-                          <div className="h-3.5 w-4/5 animate-pulse rounded bg-[var(--bg-subtle)]" />
-                          <div className="h-9 w-full animate-pulse rounded-full bg-[var(--bg-subtle)]" />
-                        </div>
-                      ))}
-                    </div>
+                    <div className="aspect-video w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
+                    <div className="mt-3.5 h-4 w-4/5 animate-pulse rounded bg-[var(--bg-subtle)]" />
+                    <div className="mt-2 h-3.5 w-2/5 animate-pulse rounded bg-[var(--bg-subtle)]" />
                   </div>
-                ) : (
-                  <div className="grid gap-6 md:grid-cols-[256px_1fr]">
-                    <div>
-                      <div className="aspect-video w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
-                      <div className="mt-3.5 h-4 w-4/5 animate-pulse rounded bg-[var(--bg-subtle)]" />
-                      <div className="mt-2 h-3.5 w-2/5 animate-pulse rounded bg-[var(--bg-subtle)]" />
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      <div className="h-9 w-44 animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
-                      <div className="h-14 w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
-                      <div className="h-14 w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
-                      <div className="h-14 w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
-                    </div>
+                  <div className="flex flex-col gap-3">
+                    <div className="h-9 w-44 animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
+                    <div className="h-14 w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
+                    <div className="h-14 w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
+                    <div className="h-14 w-full animate-pulse rounded-[10px] bg-[var(--bg-subtle)]" />
                   </div>
-                )}
+                </div>
               </div>
             )}
 
@@ -934,27 +671,11 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
 
             {/* Single Video Format Picker */}
             {!isLoading && activeVideoResult && (
-              <div className="animate-result-reveal panel-shadow mb-6 overflow-hidden rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              <div className="animate-result-reveal panel-shadow overflow-hidden rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                 {activeVideoResult.isDemo && (
                   <div className="flex items-center gap-2 border-b border-[var(--accent-border)] bg-[var(--accent-tint)] px-5 py-2.5 text-xs font-medium text-[var(--accent)]">
                     <Info className="h-3.5 w-3.5 shrink-0" />
                     <span>{copy.demoBanner}</span>
-                  </div>
-                )}
-
-                {selectedProfileVideo && (
-                  <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-2.5">
-                    <span className="text-xs font-semibold text-[var(--ink-secondary)]">
-                      {copy.profileBadge}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProfileVideo(null)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      <span>{copy.profileBackToGrid}</span>
-                    </button>
                   </div>
                 )}
 
@@ -976,11 +697,8 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
 
                     <div className="mt-3.5 flex items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-hairline)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ink-primary)]">
-                        <PlatformIcon
-                          platform={activeVideoResult.platform}
-                          className="h-3.5 w-3.5 text-[var(--accent)]"
-                        />
-                        <span>{PLATFORM_DATA[activeVideoResult.platform].name}</span>
+                        <TikTokIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
+                        <span>TikTok</span>
                       </span>
                       <span className="truncate text-xs font-medium text-[var(--ink-secondary)]">
                         {activeVideoResult.author}
@@ -992,16 +710,14 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                     </h2>
 
                     <div className="mt-4 flex items-center gap-3 pt-2 border-t border-[var(--border-subtle)]">
-                      {!selectedProfileVideo && (
-                        <button
-                          type="button"
-                          onClick={handleClear}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          <span>{copy.resetResult}</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={handleClear}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>{copy.resetResult}</span>
+                      </button>
                       {!activeVideoResult.isDemo && (
                         <a
                           href={activeVideoResult.sourceUrl}
@@ -1061,12 +777,6 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                       </div>
                     </div>
 
-                    {activeVideoResult.notice && (
-                      <div className="mt-3 rounded-[10px] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--status-warn-fg)]">
-                        {activeVideoResult.notice}
-                      </div>
-                    )}
-
                     <div className="mt-3.5 divide-y divide-[var(--border-subtle)] rounded-[10px] border border-[var(--border-hairline)]">
                       {visibleFormats.length === 0 ? (
                         <div className="p-4 text-sm text-[var(--ink-secondary)]">
@@ -1099,11 +809,6 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                                     {fmt.note}
                                   </span>
                                 )}
-                                {fmt.requiresMuxing && (
-                                  <span className="whitespace-nowrap rounded-full border border-[var(--border-hairline)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
-                                    {copy.muxBadge}
-                                  </span>
-                                )}
                               </div>
 
                               <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
@@ -1113,7 +818,7 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    triggerDownload(activeVideoResult, fmt)
+                                    triggerVideoDownload(activeVideoResult, fmt)
                                   }
                                   disabled={isBusy}
                                   className={`inline-flex h-9 min-w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all duration-150 active:scale-[0.97] cursor-pointer ${
@@ -1154,7 +859,7 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
 
             {/* TikTok Photo & Slideshow Gallery Panel */}
             {!isLoading && activePhotoResult && (
-              <div className="animate-result-reveal panel-shadow mb-6 overflow-hidden rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              <div className="animate-result-reveal panel-shadow overflow-hidden rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                 {activePhotoResult.isDemo && (
                   <div className="flex items-center gap-2 border-b border-[var(--accent-border)] bg-[var(--accent-tint)] px-5 py-2.5 text-xs font-medium text-[var(--accent)]">
                     <Info className="h-3.5 w-3.5 shrink-0" />
@@ -1162,23 +867,6 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                   </div>
                 )}
 
-                {selectedProfilePhotos && (
-                  <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-2.5">
-                    <span className="text-xs font-semibold text-[var(--ink-secondary)]">
-                      {copy.profileBadge}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProfilePhotos(null)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      <span>{copy.profileBackToGrid}</span>
-                    </button>
-                  </div>
-                )}
-
-                {/* Photo Post Header + Bulk ZIP & Audio Actions */}
                 <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1245,20 +933,17 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                       </button>
                     )}
 
-                    {!selectedProfilePhotos && (
-                      <button
-                        type="button"
-                        onClick={handleClear}
-                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        <span>{copy.resetResult}</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleClear}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{copy.resetResult}</span>
+                    </button>
                   </div>
                 </div>
 
-                {/* Photo Slides Grid */}
                 <div className="p-5 sm:p-6">
                   <div
                     className={`grid gap-4 ${
@@ -1332,205 +1017,6 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                 </div>
               </div>
             )}
-
-            {/* TikTok Profile Video Gallery */}
-            {!isLoading && activeProfileResult && (
-              <div className="animate-result-reveal panel-shadow overflow-hidden rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                {activeProfileResult.isDemo && (
-                  <div className="flex items-center gap-2 border-b border-[var(--accent-border)] bg-[var(--accent-tint)] px-5 py-2.5 text-xs font-medium text-[var(--accent)]">
-                    <Info className="h-3.5 w-3.5 shrink-0" />
-                    <span>{copy.demoBanner}</span>
-                  </div>
-                )}
-
-                {/* Profile Header Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
-                      <PlatformIcon platform="tiktok" className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-[17px] font-bold text-[var(--ink-primary)]">
-                          {activeProfileResult.displayName}
-                        </h2>
-                        <span className="font-tabular rounded-full bg-[var(--bg-canvas)] border border-[var(--border-hairline)] px-2.5 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
-                          {activeProfileResult.username}
-                        </span>
-                      </div>
-                      <p className="font-tabular mt-0.5 text-xs text-[var(--ink-muted)]">
-                        {activeProfileResult.videos.length}{" "}
-                        {copy.profileLoadedCount}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5">
-                    {!activeProfileResult.isDemo && (
-                      <a
-                        href={activeProfileResult.profileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span>{copy.profileOpenTikTok}</span>
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleClear}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>{copy.resetResult}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Responsive Video Grid */}
-                <div className="p-5 sm:p-6">
-                  <div className="grid grid-cols-1 gap-4 min-[460px]:grid-cols-2 md:grid-cols-3">
-                    {activeProfileResult.videos.map((video) => {
-                      const isQuickBusy = quickDownloadingId === video.id;
-                      const isQuickDone = Boolean(quickDownloadedIds[video.id]);
-                      const isFormatBusy = loadingFormatVideoId === video.id;
-
-                      return (
-                        <article
-                          key={video.id}
-                          className="flex flex-col overflow-hidden rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
-                        >
-                          <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#101828]">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={video.thumbnailUrl}
-                              alt={video.title}
-                              referrerPolicy="no-referrer"
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-[#101828]/85 via-[#101828]/35 to-transparent px-2.5 pt-8 pb-2.5 text-[11px] font-medium text-[#FFFFFF]">
-                              <span className="font-tabular inline-flex items-center gap-1">
-                                <Eye className="h-3 w-3" />
-                                {video.viewCountLabel}
-                              </span>
-                              <span className="font-tabular inline-flex items-center gap-1 rounded-[6px] bg-[#101828]/80 px-1.5 py-0.5">
-                                {video.mediaKind === "photo" && (
-                                  <Images className="h-3 w-3" />
-                                )}
-                                {video.durationLabel}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-1 flex-col justify-between p-3.5">
-                            <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-[var(--ink-primary)]">
-                              {video.title || copy.profileNoCaption}
-                            </p>
-
-                            <div className="mt-3.5 flex items-center gap-2">
-                              {video.mediaKind === "photo" ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void handleOpenProfileVideoFormats(video)
-                                  }
-                                  disabled={isFormatBusy}
-                                  className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--accent-solid)] px-3 text-xs font-semibold text-[#FFFFFF] transition-all duration-150 hover:bg-[var(--accent-solid-hover)] active:scale-[0.98] cursor-pointer"
-                                >
-                                  {isFormatBusy ? (
-                                    <>
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                      <span>{copy.fetchingBtn}</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Images className="h-3.5 w-3.5" />
-                                      <span>{copy.profileViewPhotos}</span>
-                                    </>
-                                  )}
-                                </button>
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      void handleQuickDownloadFromProfile(video)
-                                    }
-                                    disabled={isQuickBusy}
-                                    className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                                      isQuickDone
-                                        ? "bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border border-[var(--status-success-border)]"
-                                        : "bg-[var(--accent-solid)] text-[#FFFFFF] hover:bg-[var(--accent-solid-hover)]"
-                                    }`}
-                                  >
-                                    {isQuickBusy ? (
-                                      <>
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                        <span>{copy.downloadingBtn}</span>
-                                      </>
-                                    ) : isQuickDone ? (
-                                      <>
-                                        <Check className="h-3.5 w-3.5" />
-                                        <span>{copy.downloadedBtn}</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Download className="h-3.5 w-3.5" />
-                                        <span>{copy.profileQuickDownload}</span>
-                                      </>
-                                    )}
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      void handleOpenProfileVideoFormats(video)
-                                    }
-                                    disabled={isFormatBusy}
-                                    title={copy.profileFormatsBtn}
-                                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs font-semibold text-[var(--ink-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-                                  >
-                                    {isFormatBusy ? (
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                    ) : (
-                                      <SlidersHorizontal className="h-3.5 w-3.5" />
-                                    )}
-                                    <span>{copy.profileFormatsBtn}</span>
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-
-                  {/* Pagination Load More */}
-                  {activeProfileResult.hasMore && (
-                    <div className="mt-6 flex justify-center">
-                      <button
-                        type="button"
-                        onClick={() => void handleLoadMoreProfileVideos()}
-                        disabled={isLoadingMore}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 text-sm font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-60 cursor-pointer"
-                      >
-                        {isLoadingMore ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>{copy.profileLoadingMore}</span>
-                          </>
-                        ) : (
-                          <span>{copy.profileLoadMore}</span>
-                        )}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         </section>
 
@@ -1546,89 +1032,54 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
           />
         </section>
 
-        {/* Architectural 2x2 Platform Capability Matrix */}
+        {/* TikTok Format Capabilities Sheet */}
         <section className="mx-auto max-w-[1080px] px-4 py-12 sm:px-6">
           <div className="max-w-[60ch]">
             <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[28px]">
-              {copy.platformsHeading}
+              {copy.featuresHeading}
             </h2>
             <p className="mt-2 text-[15px] leading-relaxed text-[var(--ink-secondary)]">
-              {copy.platformsSub}
+              {copy.featuresSub}
             </p>
           </div>
 
           <div className="mt-6 overflow-hidden rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="grid divide-y divide-[var(--border-hairline)] md:grid-cols-2 md:divide-y-0">
-              {PLATFORMS.map((pid, idx) => {
-                const p = PLATFORM_DATA[pid];
-                const borderClasses =
-                  idx === 0
-                    ? "md:border-r md:border-b border-[var(--border-hairline)]"
-                    : idx === 1
-                    ? "md:border-b border-[var(--border-hairline)]"
-                    : idx === 2
-                    ? "md:border-r border-[var(--border-hairline)]"
-                    : "";
-                return (
-                  <div
-                    key={pid}
-                    className={`flex flex-col justify-between p-6 ${borderClasses}`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)]">
-                            <PlatformIcon platform={pid} className="h-4 w-4" />
-                          </span>
-                          <h3 className="text-[17px] font-bold text-[var(--ink-primary)]">
-                            {p.name}
-                          </h3>
-                          {pid === "whatsapp" && (
-                            <span className="rounded-full bg-[var(--accent-tint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
-                              Channel Beta
-                            </span>
-                          )}
-                        </div>
-                        <Link
-                          href={p.slug}
-                          className="text-xs font-semibold text-[var(--accent)] hover:underline underline-offset-4"
-                        >
-                          {locale === "id" ? "Buka halaman" : "Open page"}
-                        </Link>
-                      </div>
-
-                      <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                        {p.capabilities[locale]}
-                      </p>
+            <div className="grid divide-y divide-[var(--border-hairline)] md:grid-cols-3 md:divide-y-0 md:divide-x">
+              {copy.features.map((feat, idx) => (
+                <div key={feat.title} className="flex flex-col justify-between p-6">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
+                        {idx === 0 ? (
+                          <Film className="h-4 w-4" />
+                        ) : idx === 1 ? (
+                          <Images className="h-4 w-4" />
+                        ) : (
+                          <Music2 className="h-4 w-4" />
+                        )}
+                      </span>
+                      <span className="font-tabular rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                        {feat.format}
+                      </span>
                     </div>
-
-                    <dl className="mt-5 grid gap-2.5 border-t border-[var(--border-subtle)] pt-4 text-xs">
-                      <div className="flex flex-col sm:flex-row sm:gap-3">
-                        <dt className="w-20 shrink-0 font-semibold text-[var(--ink-primary)]">
-                          {copy.formatCol}
-                        </dt>
-                        <dd className="text-[var(--ink-secondary)]">
-                          {p.formatsSummary[locale]}
-                        </dd>
-                      </div>
-                      <div className="flex flex-col sm:flex-row sm:gap-3">
-                        <dt className="w-20 shrink-0 font-semibold text-[var(--ink-primary)]">
-                          {copy.noteCol}
-                        </dt>
-                        <dd className="text-[var(--ink-muted)]">
-                          {p.limitation[locale]}
-                        </dd>
-                      </div>
-                    </dl>
+                    <h3 className="mt-4 text-[17px] font-bold text-[var(--ink-primary)]">
+                      {feat.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                      {feat.body}
+                    </p>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
         {/* Sequential 3-Step Guide */}
-        <section className="border-y border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <section
+          id="cara-pakai"
+          className="scroll-mt-16 border-y border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+        >
           <div className="mx-auto max-w-[1080px] px-4 py-14 sm:px-6">
             <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[28px]">
               {copy.stepsHeading}
@@ -1652,7 +1103,10 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
         </section>
 
         {/* Local Device Download History */}
-        <section className="mx-auto max-w-[1080px] px-4 py-14 sm:px-6">
+        <section
+          id="riwayat"
+          className="scroll-mt-16 mx-auto max-w-[1080px] px-4 py-14 sm:px-6"
+        >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[var(--ink-primary)]">
@@ -1689,17 +1143,14 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)]">
-                        <PlatformIcon
-                          platform={item.platform}
-                          className="h-4 w-4"
-                        />
+                        <TikTokIcon className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
                           {item.title}
                         </p>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
-                          <span>{PLATFORM_DATA[item.platform].name}</span>
+                          <span>TikTok</span>
                           <span className="font-tabular rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--ink-secondary)]">
                             {item.qualityLabel} {item.container}
                           </span>
@@ -1727,7 +1178,10 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
         </section>
 
         {/* FAQ Accordion */}
-        <section className="mx-auto max-w-[1080px] px-4 pb-16 sm:px-6">
+        <section
+          id="faq"
+          className="scroll-mt-16 mx-auto max-w-[1080px] px-4 pb-16 sm:px-6"
+        >
           <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[var(--ink-primary)]">
             {copy.faqHeading}
           </h2>
@@ -1764,7 +1218,10 @@ export function SaveYoursApp({ activePlatform }: SaveYoursAppProps) {
       {/* Dismissible Mobile Sticky Bottom Ad Bar */}
       {showMobileAd && (
         <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 sm:hidden">
-          <AdSlot variant="mobile-sticky" label={locale === "id" ? "Iklan" : "Ad"} />
+          <AdSlot
+            variant="mobile-sticky"
+            label={locale === "id" ? "Iklan" : "Ad"}
+          />
           <button
             type="button"
             onClick={() => setShowMobileAd(false)}

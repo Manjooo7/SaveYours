@@ -1235,18 +1235,18 @@ export async function resolveMediaLink(
     };
   }
 
-  if (!parsed.platform) {
+  if (parsed.platform !== "tiktok") {
     return {
       ok: false,
       status: 400,
       error: {
         errorCode: "UNSUPPORTED_PLATFORM",
-        messageId: `Domain "${parsed.hostname}" belum didukung oleh SaveYours.`,
-        messageEn: `The domain "${parsed.hostname}" is not supported by SaveYours yet.`,
+        messageId: "SaveYours khusus mendukung tautan video dan foto slide TikTok.",
+        messageEn: "SaveYours is dedicated to TikTok video and photo slideshow links.",
         hintId:
-          "Saat ini SaveYours mendukung tautan publik dari TikTok (video, foto slide & profil), Instagram, YouTube, dan WhatsApp Channel.",
+          "Salin tautan video atau foto slide dari aplikasi TikTok (vt.tiktok.com atau tiktok.com/@.../video/...) lalu tempel kembali.",
         hintEn:
-          "SaveYours currently supports public links from TikTok (videos, photo slides & profiles), Instagram, YouTube, and WhatsApp Channels.",
+          "Copy a video or photo slideshow link from TikTok (vt.tiktok.com or tiktok.com/@.../video/...) and paste it again.",
       },
     };
   }
@@ -1339,29 +1339,15 @@ export async function resolveMediaLink(
     }
   }
 
-  // Lightweight fallbacks
-  if (parsed.platform === "youtube") {
-    const yt = await resolveYouTubeOEmbedFallback(parsed.normalizedUrl);
-    if (yt) return { ok: true, data: yt };
-  }
-
-  if (parsed.platform === "instagram" || parsed.platform === "whatsapp") {
-    const og = await resolveOpenGraphFallback(
-      parsed.normalizedUrl,
-      parsed.platform
-    );
-    if (og) return { ok: true, data: og };
-  }
-
   return {
     ok: false,
     status: 422,
     error: {
       errorCode: "PRIVATE_OR_UNAVAILABLE",
       messageId:
-        "Media tidak dapat diambil. Konten mungkin bersifat privat, sudah dihapus, atau dibatasi platform.",
+        "Media TikTok tidak dapat diambil. Konten mungkin bersifat privat, sudah dihapus, atau dibatasi platform.",
       messageEn:
-        "Could not fetch this media. The post may be private, deleted, or restricted by the source platform.",
+        "Could not fetch this TikTok media. The post may be private, deleted, or restricted.",
       hintId:
         "Pastikan akun dan postingan bersifat publik, atau coba gunakan salah satu tombol contoh tautan di bawah kotak input.",
       hintEn:

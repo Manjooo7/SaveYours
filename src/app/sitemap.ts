@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://saveyours.id"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://saveyoursvid.vercel.app"
   ).replace(/\/$/, "");
   const now = new Date();
 
@@ -13,13 +13,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }> = [
     { path: "", changeFrequency: "daily", priority: 1.0 },
     { path: "/tiktok-downloader", changeFrequency: "daily", priority: 0.95 },
-    { path: "/instagram-downloader", changeFrequency: "daily", priority: 0.9 },
-    { path: "/youtube-downloader", changeFrequency: "daily", priority: 0.9 },
-    {
-      path: "/whatsapp-channel-downloader",
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
     { path: "/terms", changeFrequency: "monthly", priority: 0.3 },
     { path: "/privacy", changeFrequency: "monthly", priority: 0.3 },
     { path: "/dmca", changeFrequency: "monthly", priority: 0.3 },

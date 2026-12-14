@@ -18,20 +18,17 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default:
-      "SaveYours — Unduh Video & Foto TikTok, Instagram, YouTube & WhatsApp Channel dari Link",
+    default: "SaveYours — Unduh Video & Foto Slide TikTok Tanpa Watermark",
     template: "%s | SaveYours",
   },
   description:
-    "Unduh video dan foto slide publik dari TikTok tanpa watermark, Instagram Reels, YouTube MP4/MP3, dan WhatsApp Channel cukup dengan menempelkan tautan. Gratis, tanpa login.",
+    "Unduh video TikTok tanpa watermark HD MP4, foto & foto slide (satuan JPG atau ZIP), serta audio MP3 cukup dari tautan. Gratis, tanpa login.",
   keywords: [
-    "download video online",
-    "saveyours",
-    "download tiktok tanpa watermark",
+    "download video tiktok tanpa watermark",
     "download foto slide tiktok",
-    "download reels instagram",
-    "download video youtube mp4",
-    "download video whatsapp channel",
+    "saveyours",
+    "tiktok downloader hd",
+    "download mp3 tiktok",
   ],
 };
 
