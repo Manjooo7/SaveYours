@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#101828"/>
+  <rect x="44" y="44" width="552" height="272" rx="12" fill="#1D2939"/>
+  <rect x="190" y="92" width="260" height="150" rx="10" fill="#101828" stroke="#344054" stroke-width="2"/>
+  <rect x="278" y="242" width="84" height="16" fill="#344054"/>
+  <rect x="248" y="258" width="144" height="8" rx="4" fill="#475467"/>
+  <circle cx="320" cy="167" r="28" fill="#0F52FF"/>
+  <path d="M312 155 L334 167 L312 179 Z" fill="#FFFFFF"/>
+  <rect x="64" y="64" width="136" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.1"/>
+  <text x="80" y="81" fill="#E4E7EC" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">Contoh YouTube</text>
+  <rect x="64" y="286" width="512" height="6" rx="3" fill="#344054"/>
+  <rect x="64" y="286" width="220" height="6" rx="3" fill="#0F52FF"/>
+</svg>

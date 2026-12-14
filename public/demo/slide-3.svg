@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <rect width="600" height="800" fill="#171B26"/>
+  <rect x="36" y="36" width="528" height="728" rx="20" fill="#222838" stroke="#394159" stroke-width="2"/>
+  <rect x="64" y="68" width="128" height="34" rx="17" fill="#0F52FF"/>
+  <text x="86" y="90" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Slide 03</text>
+  <rect x="112" y="210" width="90" height="230" rx="12" fill="#0F52FF"/>
+  <rect x="255" y="255" width="90" height="185" rx="12" fill="#475467"/>
+  <rect x="398" y="185" width="90" height="255" rx="12" fill="#667085"/>
+  <text x="64" y="636" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="26" font-weight="700">Warna Natural Tanpa Preset</text>
+  <text x="64" y="672" fill="#98A2B3" font-family="system-ui, sans-serif" font-size="16">Contoh Foto Slide TikTok</text>
+</svg>
