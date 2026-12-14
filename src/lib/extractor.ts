@@ -893,6 +893,211 @@ async function tryYtDlpSingleVideo(
   }
 }
 
+async function resolveTikTokPureNode(
+  url: string
+): Promise<ResolveVideoResult | ResolvePhotoResult | null> {
+  try {
+    const Tiktok = await import("@tobyg74/tiktok-api-dl");
+    const normalizedForApi = url.replace(/\/photo\/(\d+)/, "/video/$1");
+
+    for (const version of ["v1", "v2"] as const) {
+      try {
+        const res = await Tiktok.Downloader(normalizedForApi, { version });
+        if (res.status !== "success" || !res.result) continue;
+
+        const r = res.result as {
+          type?: string;
+          desc?: string;
+          author?: { username?: string; nickname?: string };
+          images?: string[];
+          video?: {
+            duration?: number;
+            playAddr?: string[];
+            downloadAddr?: string[];
+            cover?: string[];
+            originCover?: string[];
+          };
+          music?: {
+            title?: string;
+            playUrl?: string[];
+          };
+        };
+
+        const title = r.desc?.trim() || "Konten TikTok";
+        const author = r.author?.username
+          ? `@${r.author.username}`
+          : r.author?.nickname || "@tiktok";
+
+        // Photo / Slideshow post
+        if (r.type === "image" && Array.isArray(r.images) && r.images.length > 0) {
+          const slides: PhotoSlideItem[] = r.images.map((imgUrl, idx) => {
+            const filename = sanitizeFilename(
+              `tiktok_slide_${String(idx + 1).padStart(2, "0")}`,
+              "jpg"
+            );
+            return {
+              index: idx + 1,
+              imageUrl: imgUrl,
+              width: 1080,
+              height: 1350,
+              resolutionLabel: "HD",
+              filename,
+              downloadToken: signDownloadToken({
+                targetUrl: imgUrl,
+                referer: "https://www.tiktok.com/",
+                filename,
+                mimeType: "image/jpeg",
+              }),
+            };
+          });
+
+          const zipFilename = sanitizeFilename(`tiktok_slides_${title}`, "zip");
+          const zipDownloadToken =
+            slides.length > 1
+              ? signZipToken({
+                  slides: slides.map((s) => ({
+                    url: s.imageUrl,
+                    filename: s.filename,
+                  })),
+                  zipFilename,
+                  referer: "https://www.tiktok.com/",
+                })
+              : undefined;
+
+          const musicUrl = r.music?.playUrl?.[0];
+          const audioFormat: MediaFormat | undefined = musicUrl
+            ? (() => {
+                const audioFilename = sanitizeFilename(`tiktok_slide_audio`, "mp3");
+                return {
+                  formatId: "tt-node-slide-mp3",
+                  kind: "audio",
+                  container: "mp3",
+                  qualityLabel: "MP3",
+                  note: r.music?.title || "Musik Latar Slide",
+                  fileSizeLabel: "—",
+                  recommended: true,
+                  filename: audioFilename,
+                  downloadToken: signDownloadToken({
+                    targetUrl: musicUrl,
+                    referer: "https://www.tiktok.com/",
+                    filename: audioFilename,
+                    mimeType: "audio/mpeg",
+                  }),
+                };
+              })()
+            : undefined;
+
+          return {
+            resultType: "photos",
+            id: `tt_node_photo_${Date.now()}`,
+            platform: "tiktok",
+            sourceUrl: url,
+            title,
+            author,
+            isDemo: false,
+            slides,
+            zipDownloadToken,
+            zipFilename,
+            audioFormat,
+            resolvedAt: new Date().toISOString(),
+          };
+        }
+
+        // Video post
+        const playUrl = r.video?.playAddr?.[0];
+        const wmUrl = r.video?.downloadAddr?.[0];
+        const musicUrl = r.music?.playUrl?.[0];
+        const thumb =
+          r.video?.originCover?.[0] ||
+          r.video?.cover?.[0] ||
+          "/demo/thumb-tiktok.svg";
+
+        const formats: MediaFormat[] = [];
+
+        if (playUrl) {
+          const filename = sanitizeFilename(`tiktok_${title}_hd`, "mp4");
+          formats.push({
+            formatId: `tt-node-${version}-nowm`,
+            kind: "video",
+            container: "mp4",
+            qualityLabel: "HD MP4",
+            note: "Tanpa Watermark",
+            fileSizeLabel: "—",
+            recommended: true,
+            filename,
+            downloadToken: signDownloadToken({
+              targetUrl: playUrl,
+              referer: "https://www.tiktok.com/",
+              filename,
+              mimeType: "video/mp4",
+            }),
+          });
+        }
+
+        if (wmUrl && wmUrl !== playUrl) {
+          const filename = sanitizeFilename(`tiktok_${title}_original`, "mp4");
+          formats.push({
+            formatId: `tt-node-${version}-wm`,
+            kind: "video",
+            container: "mp4",
+            qualityLabel: "Original MP4",
+            note: "Dengan Watermark",
+            fileSizeLabel: "—",
+            filename,
+            downloadToken: signDownloadToken({
+              targetUrl: wmUrl,
+              referer: "https://www.tiktok.com/",
+              filename,
+              mimeType: "video/mp4",
+            }),
+          });
+        }
+
+        if (musicUrl) {
+          const filename = sanitizeFilename(`tiktok_${title}_audio`, "mp3");
+          formats.push({
+            formatId: `tt-node-${version}-mp3`,
+            kind: "audio",
+            container: "mp3",
+            qualityLabel: "MP3 Audio",
+            note: r.music?.title || "Audio Asli",
+            fileSizeLabel: "—",
+            recommended: true,
+            filename,
+            downloadToken: signDownloadToken({
+              targetUrl: musicUrl,
+              referer: "https://www.tiktok.com/",
+              filename,
+              mimeType: "audio/mpeg",
+            }),
+          });
+        }
+
+        if (formats.length > 0) {
+          return {
+            resultType: "video",
+            id: `tt_node_${Date.now()}`,
+            platform: "tiktok",
+            sourceUrl: url,
+            title,
+            author,
+            durationLabel: formatDuration(r.video?.duration),
+            thumbnailUrl: thumb,
+            isDemo: false,
+            formats,
+            resolvedAt: new Date().toISOString(),
+          };
+        }
+      } catch {
+        continue;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 async function resolveYouTubeOEmbedFallback(
   url: string
 ): Promise<ResolveVideoResult | null> {
@@ -1120,11 +1325,17 @@ export async function resolveMediaLink(
     return { ok: true, data: ytdlpResult };
   }
 
-  // If yt-dlp found no video formats on a TikTok URL (e.g. vt.tiktok.com or /video/ photomode), try photo/slide extractor!
+  // If yt-dlp found no video formats on a TikTok URL (e.g. vt.tiktok.com, photomode, or Vercel serverless without Python),
+  // try Python photo extractor first, then pure Node.js TikTok extractor!
   if (parsed.platform === "tiktok") {
     const photoFallback = await tryTikTokPhotoExtractor(parsed.normalizedUrl);
     if (photoFallback) {
       return { ok: true, data: photoFallback };
+    }
+
+    const pureNodeResult = await resolveTikTokPureNode(parsed.normalizedUrl);
+    if (pureNodeResult) {
+      return { ok: true, data: pureNodeResult };
     }
   }
 
